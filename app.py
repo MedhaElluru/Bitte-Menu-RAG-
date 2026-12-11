@@ -24,12 +24,18 @@ How it works
 Your message and (optional) images go to the Responses API along with a system prompt.
 """)
 
-openai_api_key = os.getenv("OPENAI_API_KEY")
-vector_store_id = os.getenv("VECTOR_STORE_ID")
-client = OpenAI(api_key=openai_api_key)
+def get_secret(name):
+    value = os.getenv(name)
+    if value:
+        return value
+    try:
+        return st.secrets[name]
+    except Exception:
+        return None
 
-st.write(f"API key loaded: {bool(openai_api_key)}")
-st.write(f"Vector store ID: {vector_store_id}")
+openai_api_key = get_secret("OPENAI_API_KEY")
+vector_store_id = get_secret("VECTOR_STORE_ID")
+client = OpenAI(api_key=openai_api_key)
 
 system_prompt = 'you are a helpful assistant that can answer questions and help with tasks. Use information from the vector store only. If you cant find information, say you didnt find. '
 if 'messages' not in st.session_state:
@@ -56,8 +62,8 @@ with st.sidebar:
 
 
 uploaded = st.file_uploader(
-    'Upload a file',
-    type = ['pdf', 'jpeg', 'jpg', 'webp'],
+    'Upload an image (optional)',
+    type = ['jpeg', 'jpg', 'png', 'webp'],
     accept_multiple_files = True,
 )
 
@@ -111,7 +117,7 @@ if prompt:
             else:
                 mime_type = 'image/png'
 
-            image_bytes = file.read()
+            image_bytes = file.getvalue()
             encoded_bytes = base64.b64encode(image_bytes)
             encoded_string = encoded_bytes.decode('utf-8')
 
@@ -134,10 +140,3 @@ if prompt:
             st.markdown(output)
             st.session_state.previous_response_id = response.id
             st.session_state.messages.append({'role': 'assistant', 'content': output})
-
-
-
-
-
-
-
